@@ -3,7 +3,7 @@
 	"uuid": "ab456c4500bc41a8a82431b8501fa875",
 	"displayName": "AI-PCB外壳生成器",
 	"description": "通过解析PCB STEP模型文件数据，由AI一键生成3D外壳模型，支持模型预览及对话微调。",
-	"version": "1.11.1",
+	"version": "1.11.2",
 	"publisher": "EasyEDA",
 	"engines": {
 		"eda": "^4.1.0"
