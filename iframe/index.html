@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>壳作 · PCB 外壳设计</title>
+		<link rel="stylesheet" href="studio.css" />
+	</head>
+	<body>
+		<header class="toolbar">
+			<nav aria-label="载入电路板">
+				<button id="fromEDA" class="primary" hidden>读取当前 PCB</button>
+				<button id="fileBtn">打开 STEP</button>
+				<input type="file" id="file" accept=".step,.stp" hidden />
+			</nav>
+			<button id="configBtn" aria-expanded="false" aria-controls="config">模型设置</button>
+		</header>
+		<section id="config" aria-label="模型设置" hidden>
+			<label>API 地址<input id="base" type="url" spellcheck="false" /></label>
+			<label>模型 ID<input id="model" spellcheck="false" /></label>
+			<label>API Key<input id="key" type="password" autocomplete="off" /></label>
+			<label
+				>协议<select id="protocol">
+					<option value="responses">Responses</option>
+					<option value="chat" selected>Chat Completions</option>
+				</select></label
+			>
+			<label
+				>最大输出（tokens）<input id="maxOutput" type="number" min="1" step="1" placeholder="自动"
+			/></label>
+			<div class="config-status">
+				<small id="limitsStatus" aria-live="polite"></small
+				><small id="keyStatus" role="status"></small>
+			</div>
+		</section>
+		<main class="workspace">
+			<section class="stage" aria-label="装配预览">
+				<div class="stagehead">
+					<div class="file-info">
+						<span id="name">尚未载入 STEP</span><small id="scale" hidden></small>
+					</div>
+					<select id="mode" aria-label="装配显示">
+						<option value="pcb">PCB 与孔位</option>
+						<option value="explode" disabled>分解装配</option>
+						<option value="closed" disabled>装配外观</option>
+						<option value="overlap" disabled>干涉位置</option>
+					</select>
+				</div>
+				<div id="scene">
+					<div id="empty">
+						<button id="start">选择 STEP 文件</button><small>支持 .step 和 .stp 装配文件</small>
+					</div>
+					<div class="angles" id="angles" role="group" aria-label="观察方向" hidden>
+						<button data-camera="iso">等轴</button><button data-camera="top">俯视</button
+						><button data-camera="bottom">底视</button>
+					</div>
+				</div>
+				<div class="legend" id="legend" hidden>
+					<span><i></i>安装孔候选</span><span><i></i>已选孔位</span>
+				</div>
+				<div class="result" id="outputBar" hidden>
+					<span id="result">等待生成</span>
+					<button id="exportZip" data-export="zip" title="装配 STEP 和每个零件的 STL" disabled>
+						导出 ZIP
+					</button>
+				</div>
+				<output id="status" aria-live="polite">等待读取 PCB 或导入 STEP</output>
+			</section>
+			<aside aria-label="设计与修改">
+				<div class="review">
+					<button class="primary" id="review" title="将 STEP 装配尺寸和三面视图发送至配置的模型">
+						AI 自由设计外壳</button
+					><button id="cancel" hidden>取消设计</button>
+				</div>
+				<section id="chat" class="pane" aria-label="AI 对话">
+					<small class="chat-hint">AI 设计会将装配尺寸与三面视图发送至所选模型。</small>
+					<div id="transcript" role="log" aria-label="对话记录" aria-live="polite"></div>
+					<form id="chatForm">
+						<textarea
+							id="command"
+							aria-label="设计或修改要求"
+							rows="2"
+							maxlength="4000"
+							placeholder="描述设计要求，例如把 USB 槽加宽 1 mm"
+						></textarea>
+						<div class="chat-actions">
+							<button type="button" id="undo" class="quiet" disabled>撤销上次修改</button
+							><button type="button" id="cancelEdit" hidden>取消</button
+							><button id="send" class="primary" title="Ctrl + Enter 发送">发送</button>
+						</div>
+					</form>
+				</section>
+				<details id="manual">
+					<summary>手动调整与生成</summary>
+					<div class="build-actions">
+						<label
+							>生成方式<select id="designSource">
+								<option value="local">本地参数</option>
+								<option value="free">AI 自由建模</option>
+							</select></label
+						><button id="generate">生成外壳</button>
+					</div>
+					<div class="tabs" role="group" aria-label="调整项目">
+						<button data-tab="ports" aria-pressed="true">器件开孔</button
+						><button data-tab="mounts" aria-pressed="false">固定</button
+						><button data-tab="size" aria-pressed="false">尺寸</button>
+					</div>
+					<section id="ports" class="pane">
+						<div class="row">
+							<p>勾选器件，点击编号调整开孔。</p>
+							<button id="customPort">＋ 自定开孔</button>
+						</div>
+						<div id="portList"></div>
+					</section>
+					<section id="mounts" class="pane" hidden>
+						<label id="localClosure"
+							>合盖方式<select id="closure">
+								<option value="auto" selected>自动 · 隐藏式固定</option>
+								<option value="snap">内藏卡扣</option>
+								<option value="bottom">底面沉孔螺钉</option>
+								<option value="M2">外耳 · 4 × M2</option>
+								<option value="M2.5">外耳 · 4 × M2.5</option>
+								<option value="M3">外耳 · 4 × M3</option>
+								<option value="rim">仅止口定位</option>
+							</select></label
+						>
+						<button type="button" id="designJoint">AI 设计固定结构</button>
+						<p id="jointInfo"></p>
+						<div class="row">
+							<strong>PCB 固定点</strong><button id="customMount">＋ 自定柱位</button>
+						</div>
+						<p id="retention"></p>
+						<div id="mountList"></div>
+					</section>
+					<section id="size" class="pane" hidden>
+						<p id="sizeHint">基板平放在 XY 面，所有尺寸单位为 mm。</p>
+						<label>基准板实体<select id="board"></select></label>
+						<div class="fields" id="params"></div>
+					</section>
+				</details>
+			</aside>
+		</main>
+		<script type="module" src="./src/studio.js"></script>
+	</body>
+</html>

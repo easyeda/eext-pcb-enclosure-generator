@@ -1,0 +1,16 @@
+{
+	"ts-node": {
+		"require": ["./config/register-ts-loader.cjs"]
+	},
+	"compilerOptions": {
+		"target": "ESNext",
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
+		"lib": ["ESNext", "DOM"],
+		"types": ["@jlceda/pro-api-types"],
+		"strict": true,
+		"noEmit": true,
+		"skipLibCheck": true
+	},
+	"include": ["src/index.ts"]
+}

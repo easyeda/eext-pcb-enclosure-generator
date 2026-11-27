@@ -1,0 +1,32 @@
+{
+	"name": "eext-pcb-enclosure-generator",
+	"version": "1.11.1",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "npm run compile && ts-node ./build/packaged.ts",
+		"precompile": "tsc --noEmit",
+		"compile": "rimraf ./dist/ && ts-node ./config/esbuild.prod.ts",
+		"postcompile": "node ./build/iframe.mjs"
+	},
+	"dependencies": {
+		"occt-import-js": "0.0.23",
+		"replicad": "1.2.1",
+		"replicad-opencascadejs": "1.2.1",
+		"three": "0.187.0",
+		"jszip": "3.10.2"
+	},
+	"devDependencies": {
+		"@jlceda/pro-api-types": "0.4.30",
+		"esbuild": "0.28.2",
+		"fs-extra": "11.4.1",
+		"ignore": "7.0.17",
+		"rimraf": "^6.0.1",
+		"ts-node": "^10.9.2",
+		"typescript": "5.9.3"
+	},
+	"license": "UNLICENSED",
+	"engines": {
+		"node": ">=20.17.0"
+	}
+}
