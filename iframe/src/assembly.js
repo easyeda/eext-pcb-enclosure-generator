@@ -31,6 +31,20 @@ export function combineBounds(boxes) {
 	return b;
 }
 
+export function assembleParts(rawParts) {
+	const parts = rawParts.filter((p) => p?.xyz?.length >= 9 && p?.indices?.length >= 3);
+	if (!parts.length) throw Error('STEP 实体未能生成有效三角网格。');
+	const score = (p) => {
+		const [x, y, z] = span(p.bounds);
+		if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return -1;
+		const thin = z >= 0.15 && z <= 6 && Math.min(x, y) > 2 * z;
+		const boardName = /\b(?:pcb|board|fr4|substrate)\b|基板|电路板/i.test(p.name);
+		return x * y * (thin ? 2 : 0.1) * (thin && boardName ? 2 : 1);
+	};
+	const board = parts.reduce((a, b) => (score(a) > score(b) ? a : b));
+	return { parts, bounds: combineBounds(parts.map((p) => p.bounds)), boardId: board.id };
+}
+
 export function unpack(data) {
 	if (!data.success || !data.meshes?.length) throw Error('没有读到 STEP 实体。请导出带器件的 STEP 装配。');
 	const names = new Map();
@@ -61,14 +75,7 @@ export function unpack(data) {
 			color: m.color,
 		};
 	});
-	const score = (p) => {
-		const [x, y, z] = span(p.bounds);
-		const thin = z >= 0.15 && z <= 6 && Math.min(x, y) > 2 * z;
-		const boardName = /\b(?:pcb|board|fr4|substrate)\b|基板|电路板/i.test(p.name);
-		return x * y * (thin ? 2 : 0.1) * (thin && boardName ? 2 : 1);
-	};
-	const board = parts.reduce((a, b) => (score(a) > score(b) ? a : b));
-	return { parts, bounds: combineBounds(parts.map((p) => p.bounds)), boardId: board.id };
+	return assembleParts(parts);
 }
 
 // Stitch the exposed edges of all coplanar triangles. Separately triangulated
