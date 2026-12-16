@@ -49,9 +49,8 @@ async function job(op, data, signal, onProgress) {
 		workerUrl = URL.createObjectURL(new Blob([script], { type: 'text/javascript' }));
 		worker = new Worker(workerUrl);
 	}
-	const wasm = wasmReady.has(op)
-		? undefined
-		: await (await asset(op === 'read' ? 'reader.wasm' : 'builder.wasm')).arrayBuffer();
+	const wasmKey = op === 'read' ? 'reader.wasm' : 'builder.wasm';
+	const wasm = wasmReady.has(wasmKey) ? undefined : await (await asset(wasmKey)).arrayBuffer();
 	signal?.throwIfAborted();
 	return new Promise((resolve, reject) => {
 		function cleanup() {
@@ -84,7 +83,7 @@ async function job(op, data, signal, onProgress) {
 			cleanup();
 			if (message.error) reject(Error(message.error));
 			else {
-				wasmReady.add(op);
+				wasmReady.add(wasmKey);
 				resolve(message.value);
 			}
 		};
@@ -357,7 +356,33 @@ function setBoard(model, board, profile) {
 	markers();
 }
 async function load(file, name) {
-	const model = await job('read', { source: await file.arrayBuffer() });
+	const currentAssemblyId = ++assemblyId;
+	let model;
+	let fallbackMeta = null;
+	let needFallback = false;
+	try {
+		const result = await job('read', { source: await file.arrayBuffer() });
+		if (result?.needsFallback) {
+			needFallback = true;
+			fallbackMeta = result.meta ?? null;
+		} else {
+			model = result;
+		}
+	} catch (e) {
+		if (e?.name === 'TimeoutError') throw e;
+		needFallback = true;
+	}
+	if (needFallback) {
+		notify('复杂 STEP 装配体，正在切换兼容引擎逐实体解析…');
+		model = await job(
+			'read-fallback',
+			{ source: await file.arrayBuffer(), meta: fallbackMeta, assemblyId: currentAssemblyId },
+			undefined,
+			(label, done, total) => {
+				notify(total ? `${label} (${done}/${total})…` : label);
+			},
+		);
+	}
 	let board, profile;
 	// Some assemblies lead with a compound or a vertical daughterboard.
 	for (const p of [
@@ -373,7 +398,6 @@ async function load(file, name) {
 	if (!board) throw Error('装配中未识别到水平基板，请使基板位于 XY 平面后导出。');
 	setBoard(model, board, profile);
 	stepFile = file;
-	assemblyId++;
 	state.file = name;
 	el('name').textContent = name;
 	tab('ports');
